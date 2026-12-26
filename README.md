@@ -17,6 +17,6 @@ Keine App-Store-Version. Die Apps laufen als Web-App direkt aus Safari:
 
 Wichtig: Ohne Home-Bildschirm löscht Safari Bootsdaten, Notizen und Wetterstand nach 7 Tagen ohne Nutzung. GPX-Dateien über „GPX importieren“ im Törn-Tab laden; Teilen aus anderen Apps direkt in die Skipper-App geht unter iOS nicht.
 
-Herausgeber: Christoph Bauermeister · Entwicklung: ein Produkt von AIxion Systems · Impressum: legal/impressum.html
+Herausgeber: AIxion Systems, Inhaber Christoph Bauermeister · Impressum: legal/impressum.html
 
 Planungshilfe – ersetzt weder Seekarte, Revierführer noch amtlichen Seewetterbericht.

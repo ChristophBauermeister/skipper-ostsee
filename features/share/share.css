@@ -5,26 +5,26 @@
 .sks h3{font-size:1rem;margin:0 0 .5rem}
 .sks p{margin:.3rem 0}
 .sks-card{background:var(--card,#fff);border:1px solid var(--line,#c9cbc2);border-radius:10px;padding:12px;margin:10px 0}
-.sks-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.sks-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}
 .sks-f{display:block}
 .sks-f>span:first-child{display:block;font-size:.85rem;color:var(--mute,#4a4e60);margin-bottom:2px}
 .sks input:not([type=checkbox]),.sks select,.sks textarea{width:100%;min-height:44px;padding:8px;font:inherit;color:var(--ink,#132a33);background:var(--btn,#fff);border:1px solid var(--line,#c9cbc2);border-radius:8px}
 .sks textarea{resize:vertical;min-height:88px}
 .sks-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 12px;font:inherit;font-weight:600;color:var(--ink,#132a33);background:var(--btn,#fff);border:1px solid var(--line,#c9cbc2);border-radius:8px;cursor:pointer;text-decoration:none}
 .sks-pri{background:var(--on,#12141f);color:var(--onink,#fff);border-color:var(--on,#12141f)}
-.sks-emg{background:var(--emerg,var(--bad,#c62828));color:#fff;border-color:transparent;width:100%;margin-top:8px}
+.sks-emg{background:var(--emerg,var(--bad,#c62828));color:var(--on-prim,var(--rt,#fff));border-color:transparent;width:100%;margin-top:8px}
 .sks-wide{width:100%}
 .sks-row{display:flex;flex-wrap:wrap;gap:8px}
 .sks-row>.sks-btn{flex:1 1 40%}
-.sks-inl{display:flex;gap:8px;align-items:center}
-.sks-inl input{flex:1;min-width:0}
+.sks-inl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sks-inl input{flex:1 1 160px;min-width:0}
 .sks-mt{margin-top:10px}
 .sks-note{font-size:.85rem;color:var(--mute,#4a4e60);margin-top:4px}
 .sks-note:empty{display:none}
 .sks-err{color:var(--r,var(--bad,#c62828));font-weight:600;margin-top:4px}
 .sks-err:empty{display:none}
-.sks-chk{display:flex;align-items:center;gap:8px;margin-top:10px;min-height:32px}
-.sks-chk input{width:22px;height:22px;flex:none}
+.sks-chk{display:flex;align-items:center;gap:8px;margin-top:10px;min-height:44px}
+.sks-chk input{width:22px;height:22px;min-height:0;padding:0;flex:none}
 .sks-pos{font-size:1.15rem;font-weight:700;font-variant-numeric:tabular-nums}
 .sks-pre{white-space:pre-wrap;overflow-wrap:anywhere}
 .sks-status{border-radius:10px;padding:12px;margin:10px 0;border:2px solid transparent}
