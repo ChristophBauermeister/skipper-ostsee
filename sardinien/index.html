@@ -4414,7 +4414,19 @@ var SkLang=(function(){
   }
 
   /* ---------- 3. packs ---------- */
-  function base(){return String(get('packUrl')||o.packBase||'').trim().replace(/\/+$/,'');}
+  var SHA_RE=/^[0-9a-f]{64}$/i;
+  function validPackUrl(u){
+    var s=String(u||'').trim().replace(/\/+$/,'');
+    if(!s)return '';
+    try{
+      var p=new URL(s);
+      if(p.username||p.password)return '';
+      if(p.protocol==='https:')return s;
+      if(p.protocol==='http:'&&(p.hostname==='localhost'||p.hostname==='127.0.0.1'||p.hostname==='[::1]'))return s;
+    }catch(e){}
+    return '';
+  }
+  function base(){return validPackUrl(get('packUrl')||o.packBase||'');}
   /* main list: my language, the current partner, the area's languages and whatever is installed; the rest folded away */
   function packLangs(){
     var s=[];function add(c){if(c&&D.langs.indexOf(c)>=0&&s.indexOf(c)<0)s.push(c);}
@@ -4506,7 +4518,7 @@ var SkLang=(function(){
     });
   }
   function sha256(buf){
-    if(!(window.crypto&&crypto.subtle))return Promise.resolve(null);
+    if(!(window.crypto&&crypto.subtle))return Promise.reject(new Error('NO_CRYPTO'));
     return crypto.subtle.digest('SHA-256',buf).then(function(h){return Array.prototype.map.call(new Uint8Array(h),function(x){return ('0'+x.toString(16)).slice(-2);}).join('');});
   }
   function install(lang){
@@ -4524,9 +4536,11 @@ var SkLang=(function(){
       var t0=0;
       return todo.reduce(function(p,x){return p.then(function(){
         if(my.aborted)throw new Error('ABORT');
+        if(!x.sha256||!SHA_RE.test(String(x.sha256)))throw new Error('SHA');
+        if(!(window.crypto&&crypto.subtle))throw new Error('NO_CRYPTO');
         return download(b+'/'+encodeURIComponent(x.name),function(n){prog.done+=n;var now=Date.now();if(now-t0>250){t0=now;var pr=root&&root.querySelector('.skl-packs progress');if(pr)pr.value=prog.done;}},my.signal).then(function(buf){
           if(x.bytes&&buf.byteLength!==x.bytes)throw new Error('SHA');
-          return sha256(buf).then(function(h){if(h&&x.sha256&&h!==x.sha256)throw new Error('SHA');return filePut(x.name,buf);});
+          return sha256(buf).then(function(h){if(!h||h.toLowerCase()!==String(x.sha256).toLowerCase())throw new Error('SHA');return filePut(x.name,buf);});
         });
       });},Promise.resolve());
     }).then(function(){
@@ -4535,7 +4549,7 @@ var SkLang=(function(){
       if(navigator.storage&&navigator.storage.persist)return navigator.storage.persist().then(function(p){persisted=p;}).catch(function(){});
     }).then(function(){busy=null;ctl=null;prog=null;msg=tr('Paket geladen.');return true;}).catch(function(e){
       var m=String(e&&e.message||e);busy=null;ctl=null;prog=null;
-      msg=(e&&e.name==='AbortError')||m==='ABORT'?tr('Download abgebrochen.'):m==='SHA'?tr('Prüfsumme falsch, Datei verworfen.'):m==='QUOTA'||(e&&e.name==='QuotaExceededError')?tr('Nicht genug Speicher frei.'):tr('Fehler')+': '+m;
+      msg=(e&&e.name==='AbortError')||m==='ABORT'?tr('Download abgebrochen.'):m==='SHA'?tr('Prüfsumme falsch, Datei verworfen.'):m==='NO_CRYPTO'?tr('Prüfsumme nicht prüfbar (HTTPS erforderlich), Datei verworfen.'):m==='QUOTA'||(e&&e.name==='QuotaExceededError')?tr('Nicht genug Speicher frei.'):tr('Fehler')+': '+m;
       return false;
     }).then(function(ok){return checkInstalled().then(function(){if(st.tab==='packs')packsRefresh();return ok;});});
   }
@@ -4940,7 +4954,7 @@ var SkLang=(function(){
   function onCancel(ev){var b=ev.target;if(b&&b.getAttribute&&b.getAttribute('data-act')==='photo')noPhoto();}
   function onSubmit(ev){
     var f=ev.target,a=f.getAttribute('data-act');if(!a)return;ev.preventDefault();
-    if(a==='srcform'){var u=f.querySelector('[data-act="src"]').value.trim();put('packUrl',u);manifest=null;msg='';packsRefresh();}
+    if(a==='srcform'){var raw=f.querySelector('[data-act="src"]').value.trim();if(raw&&!validPackUrl(raw)){msg=tr('Nur HTTPS-Adressen sind als Paketquelle erlaubt.');drawPacks();return;}put('packUrl',validPackUrl(raw));manifest=null;msg='';packsRefresh();}
     else if(a==='numform'){var n=f.querySelector('input').value.trim();if(!n)return;SH.reply={me:n,them:n};SH.view='reply';SH.rot=false;drawShow();}
   }
   function save(){put('me',st.me);if(st.them)put('them',st.them);if(o.onChange)o.onChange({me:st.me,them:st.them});}
@@ -4967,7 +4981,7 @@ var SkLang=(function(){
     tab:function(t){st.tab=t;render();},state:function(){return {me:st.me,them:st.them,tab:st.tab,installed:Object.assign({},installed)};},
     show:showPhrase,close:close,
     packs:{status:checkInstalled,install:install,remove:remove,refresh:packsRefresh},
-    _test:{numbersDiffer:numbersDiffer,prepImage:prepImage,findPage:findPage,loadCanvas:loadCanvas,segments:segments,chain:chain,needFiles:needFiles,fill:fill,translate:translate,ocr:ocr,missing:missing,mtEngine:mtEngine,ocrWorker:ocrWorker}};
+    _test:{numbersDiffer:numbersDiffer,prepImage:prepImage,findPage:findPage,loadCanvas:loadCanvas,segments:segments,chain:chain,needFiles:needFiles,fill:fill,translate:translate,ocr:ocr,missing:missing,mtEngine:mtEngine,ocrWorker:ocrWorker,validPackUrl:validPackUrl}};
   return api;
 })();
 var SkTripBanner=(function(){

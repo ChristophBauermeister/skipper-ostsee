@@ -403,16 +403,50 @@ try{var p0=JSON.parse(load('skipperBinnen.pos')||'null');if(p0){p0.lat=p0.la;p0.
 try{var c0=JSON.parse(load('skipperBinnen.cats')||'null');if(c0)S.cats=c0;}catch(e){}
 
 /* ---------- charter link (Charterakte bridge): #boot=name,len,beam,draft,height&basis=Name&tel=+49...&ret=Hafen ---------- */
+/* An emergency number must never change without the skipper seeing it: nothing is stored before the dialog is confirmed. */
+function charterPhoneOk(v){v=String(v==null?'':v).trim();var d=v.replace(/\D/g,'');return /^\+?[0-9][0-9 ()\/.\-]*$/.test(v)&&d.length>=5&&d.length<=15&&v.length<=30;}
+function parseCharterHash(h){
+  h=String(h||'').replace(/^#/,'');if(!h)return null;
+  var q={};
+  try{h.split('&').forEach(function(kv){var i=kv.indexOf('=');if(i>0)q[decodeURIComponent(kv.slice(0,i))]=decodeURIComponent(kv.slice(i+1));});}catch(e){return null;}
+  if(!q.boot&&!q.basis)return null;
+  var b=(q.boot||'').split(','),boat={},bad=[];
+  if(b[0])boat.name=b[0].slice(0,60);
+  ['len','beam','draft','height'].forEach(function(k,i){var v=parseFloat(String(b[i+1]||'').replace(',','.'));if(isFinite(v)&&v>0&&v<200)boat[k]=v;});
+  function ph(k){var v=q[k];if(v==null||v==='')return null;if(charterPhoneOk(v))return v.trim();bad.push(k);return null;}
+  var tel=ph('tel'),nf=ph('notfall');
+  return {boat:boat,bad:bad,charter:{basis:(q.basis||'').slice(0,80)||null,tel:tel,ret:(q.ret||'').slice(0,80)||null,notfall:nf||tel||null}};
+}
+function charterRows(c){return [['Basis',c&&c.basis],['Telefon',c&&c.tel],['Notfallnummer',c&&c.notfall],['Rückgabe',c&&c.ret]];}
+function applyCharterLink(p){
+  Object.keys(p.boat).forEach(function(k){S.boat[k]=p.boat[k];});
+  S.boat.charter={basis:p.charter.basis,tel:p.charter.tel,ret:p.charter.ret,notfall:p.charter.notfall,set:new Date().toISOString()};
+  store('skipperBinnen.boat',JSON.stringify(S.boat));renderBoot();
+}
+function showCharterConfirm(p){
+  var old=S.boat.charter,has=!!(old&&(old.basis||old.tel||old.notfall));
+  var o=document.createElement('div');o.id='charter-confirm';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');
+  o.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:12px';
+  var rows=charterRows(p.charter),orows=charterRows(old);
+  var tbl=rows.map(function(r,i){var nv=r[1]||'–',ov=orows[i][1]||'–';
+    return '<tr><td style="padding:4px 8px 4px 0;opacity:.8">'+t(r[0])+'</td>'+(has?'<td style="padding:4px 8px 4px 0">'+esc(ov)+'</td>':'')+'<td style="padding:4px 0;font-weight:700'+(has&&ov!==nv?';color:#c0392b':'')+'">'+esc(nv)+'</td></tr>';}).join('');
+  var boat=['name','len','beam','draft','height'].filter(function(k){return p.boat[k]!=null;}).map(function(k){return k+' '+esc(p.boat[k]);}).join(' · ');
+  o.innerHTML='<div style="background:#fff;color:#111;max-width:420px;width:100%;border-radius:12px;padding:16px;max-height:92vh;overflow:auto">'
+    +'<div style="font-weight:700;font-size:1.1em;margin-bottom:6px">'+t('Charterdaten aus einem Link übernehmen?')+'</div>'
+    +'<div style="margin-bottom:8px">'+t('Prüfe die Notfallnummer. Übernimm sie nur, wenn der Link von deiner Charterbasis stammt.')+'</div>'
+    +'<table style="border-collapse:collapse;width:100%"><tr><th></th>'+(has?'<th style="text-align:left">'+t('Vorher')+'</th>':'')+'<th style="text-align:left">'+(has?t('Nachher'):t('Neu'))+'</th></tr>'+tbl+'</table>'
+    +(boat?'<div style="margin-top:6px">'+t('Boot')+': '+boat+'</div>':'')
+    +(p.bad.length?'<div style="margin-top:6px;color:#c0392b">'+t('Ungültige Telefonnummer im Link, nicht übernommen')+': '+esc(p.bad.join(', '))+'</div>':'')
+    +'<div style="display:flex;gap:8px;margin-top:12px"><button id="charter-no" style="flex:1;min-height:44px">'+t('Verwerfen')+'</button><button id="charter-yes" style="flex:1;min-height:44px;font-weight:700">'+t('Übernehmen')+'</button></div></div>';
+  document.body.appendChild(o);
+  function close(){if(o.parentNode)o.parentNode.removeChild(o);}
+  o.querySelector('#charter-no').onclick=close;
+  o.querySelector('#charter-yes').onclick=function(){applyCharterLink(p);close();};
+}
 function readCharterLink(){
-  var h=location.hash.replace(/^#/,'');if(!h)return;
-  var q={};h.split('&').forEach(function(kv){var i=kv.indexOf('=');if(i>0)q[decodeURIComponent(kv.slice(0,i))]=decodeURIComponent(kv.slice(i+1));});
-  if(!q.boot&&!q.basis)return;
-  var b=(q.boot||'').split(',');
-  if(b[0])S.boat.name=b[0];
-  ['len','beam','draft','height'].forEach(function(k,i){var v=parseFloat(String(b[i+1]||'').replace(',','.'));if(isFinite(v))S.boat[k]=v;});
-  S.boat.charter={basis:q.basis||null,tel:q.tel||null,ret:q.ret||null,notfall:q.notfall||q.tel||null,set:new Date().toISOString()};
-  store('skipperBinnen.boat',JSON.stringify(S.boat));
-  history.replaceState(null,'',location.pathname);
+  var p=parseCharterHash(location.hash);if(!p)return;
+  try{history.replaceState(null,'',location.pathname);}catch(e){}
+  showCharterConfirm(p);
 }
 
 /* ---------- list ---------- */
@@ -445,7 +479,8 @@ function cardHTML(p){
 }
 function telLink(t){var m=/\+?\d[\d \-\/]{4,}\d/.exec(String(t||''));return m?'tel:'+m[0].replace(/[ \-\/]/g,''):null;}
 function telAct(v,label,cls){var h=telLink(v);return v?'<div class="acts">'+(h?'<a'+(cls?' class="'+cls+'"':'')+' href="'+h+'">'+label+'</a>':'<span class="meta">'+label+': '+esc(v)+'</span>')+'</div>':'';}
-function webLink(w){w=String(w||'').split(/[;\s]/)[0];if(!w)return null;return /^https?:/i.test(w)?w:'https://'+w;}
+function safeHttp(u){return typeof u==='string'&&/^https?:\/\//i.test(u.trim())?u.trim():null;}
+function webLink(w){w=String(w||'').trim().split(/[;\s]/)[0];if(!w)return null;if(/^https?:/i.test(w))return safeHttp(w);if(/^[a-z][a-z0-9+.-]*:/i.test(w))return null;return 'https://'+w;}
 function actions(p){
   var a=[],tl=telLink(p.tel),w=webLink(p.web),m=p.mail?String(p.mail).split(/[;\s]/)[0]:null;
   if(p.c==='hafen'||p.c==='anleger'){
@@ -453,12 +488,12 @@ function actions(p){
   }
   if(p.c==='essen'){
     if(tl)a.push('<a class="prim" href="'+tl+'">'+t('Tisch reservieren')+'</a>');
-    if(p.menu)a.push('<a href="'+esc(webLink(p.menu))+'" target="_blank" rel="noopener">'+t('Speisekarte')+'</a>');
+    if(p.menu){var mw=webLink(p.menu);if(mw)a.push('<a href="'+esc(mw)+'" target="_blank" rel="noopener">'+t('Speisekarte')+'</a>');}
   }
   if(p.c==='charter'&&tl)a.push('<a class="prim" href="'+tl+'">'+t('Anrufen')+'</a>');
   else if(tl&&!(p.c==='essen'||p.c==='hafen'||p.c==='anleger'))a.push('<a href="'+tl+'">'+t('Anrufen')+'</a>');
   else if(tl&&(p.c==='hafen'||p.c==='anleger')&&m)a.push('<a href="'+tl+'">'+t('Anrufen')+'</a>');
-  if(p.book&&p.book.url)a.unshift('<a class="prim" href="'+esc(p.book.type==='tel'?telLink(p.book.url):(p.book.type==='mail'?'mailto:'+p.book.url:webLink(p.book.url)))+'" target="_blank" rel="noopener">'+t(p.c==='essen'?'Tisch reservieren':'Online buchen')+'</a>');
+  if(p.book&&p.book.url){var bu=p.book.type==='tel'?telLink(p.book.url):(p.book.type==='mail'?(/^[^@\s]+@[^@\s]+$/.test(String(p.book.url).trim())?'mailto:'+String(p.book.url).trim():null):webLink(p.book.url));if(bu)a.unshift('<a class="prim" href="'+esc(bu)+'" target="_blank" rel="noopener">'+t(p.c==='essen'?'Tisch reservieren':'Online buchen')+'</a>');}
   if(w)a.push('<a href="'+esc(w)+'" target="_blank" rel="noopener">'+t('Website')+'</a>');
   a.push('<a href="'+navHref(p.la,p.lo,p.n)+'">'+t('Navi')+'</a>');
   a.push('<button data-map="'+esc(p.id)+'">'+t('Karte')+'</button>');
@@ -516,7 +551,7 @@ function mapRenderNow(){
   if(M.z>=10)RULES.forEach(function(r,i){if(r.k==='tempo')return;var x=mx(r.lo)-ox,y=my(r.la)-oy;if(x<-10||y<-10||x>W+10||y>H+10)return;h+='<path d="M'+x+' '+(y-8)+'L'+(x+7)+' '+(y+5)+'L'+(x-7)+' '+(y+5)+'Z" fill="#c0392b" stroke="#fff" stroke-width="2" data-rule="'+i+'"/>';});
   var show=POIS.filter(function(p){return S.cats[p.c]&&(M.z>=12||['hafen','tanken','absaugen'].indexOf(p.c)>=0);});
   show.forEach(function(p){var x=mx(p.lo)-ox,y=my(p.la)-oy;if(x<-10||y<-10||x>W+10||y>H+10)return;var c=CAT[p.c];
-    h+='<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(M.z>=13?7:5)+'" fill="'+c.col+'" stroke="#fff" stroke-width="2" data-id="'+p.id+'"'+(S.sel===p.id?' style="stroke:#000;stroke-width:3"':'')+'/>';});
+    h+='<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(M.z>=13?7:5)+'" fill="'+c.col+'" stroke="#fff" stroke-width="2" data-id="'+esc(p.id)+'"'+(S.sel===p.id?' style="stroke:#000;stroke-width:3"':'')+'/>';});
   LOCKS.forEach(function(l){if(l.lat==null)return;var x=mx(l.lon)-ox,y=my(l.lat)-oy;if(x<-10||y<-10||x>W+10||y>H+10)return;h+='<rect x="'+(x-5)+'" y="'+(y-5)+'" width="10" height="10" fill="#222" stroke="#fff" stroke-width="2" data-lock="'+esc(l.id)+'"/>';});
   if(M.z>=12){BRIDGES.forEach(function(b){var x=mx(b.lo)-ox,y=my(b.la)-oy;if(x<-10||y<-10||x>W+10||y>H+10)return;h+='<path d="M'+(x-6)+' '+(y+3)+'Q'+x+' '+(y-6)+' '+(x+6)+' '+(y+3)+'" fill="none" stroke="#6b4f2a" stroke-width="3" data-br="'+BRIDGES.indexOf(b)+'"/>';});
     KM.forEach(function(k){if(M.z<13&&k[2]%5)return;var x=mx(k[1])-ox,y=my(k[0])-oy;if(x<-10||y<-10||x>W+10||y>H+10)return;h+='<text x="'+(x+4)+'" y="'+(y-3)+'" font-size="10" fill="#2f5f7a" font-weight="700">'+k[2]+'</text>';});}
@@ -583,8 +618,8 @@ function lockHTML(l){
   var a=[];if(l.phone&&telLink(l.phone))a.push('<a href="'+telLink(l.phone)+'">📞 '+esc(l.phone)+'</a>');if(l.vhf_channel)a.push('<span class="meta" style="align-self:center">'+t('UKW-Kanal {0}',esc(l.vhf_channel))+'</span>');
   if(l.lat!=null)a.push('<a href="'+navHref(l.lat,l.lon,l.name||l.n)+'">'+t('Navi')+'</a>');
   if(a.length)h+='<div class="acts">'+a.join('')+'</div>';
-  var src=Array.isArray(l.src)?l.src:(l.src?[l.src]:[]);
-  h+='<div class="note" style="font-size:.72rem">'+t('Quellen:')+' '+(src.length?src.map(function(u,i){return '<a href="'+esc(u)+'" target="_blank" rel="noopener">['+(i+1)+']</a>';}).join(' '):t('Recherche'))+(l.verified&&l.verified.hours?'':' · '+t('Zeiten ungeprüft'))+(l.lat==null?' · '+t('keine Position'):' · '+t('Position ungeprüft'))+'</div>';
+  var srcHtml=srcLinks(l.src);
+  h+='<div class="note" style="font-size:.72rem">'+t('Quellen:')+' '+(srcHtml||t('Recherche'))+(l.verified&&l.verified.hours?'':' · '+t('Zeiten ungeprüft'))+(l.lat==null?' · '+t('keine Position'):' · '+t('Position ungeprüft'))+'</div>';
   return h+'</div>';
 }
 // dated ELWIS notices copied into the data; hidden after their end date. ELWIS stays the complete source
@@ -612,7 +647,26 @@ function initNotices(){if(!NOTICES)return;
   try{c=JSON.parse(load(key));}catch(e){}
   take(c);
   getJSON(native?'https://christophbauermeister.github.io/skipper-ostsee/binnen/reviere/notices.json':'../binnen/reviere/notices.json',8000).then(function(j){if(take(j))store(key,JSON.stringify(j));}).catch(function(){});}
-function noticeHTML(n){return '<div class="banner b-'+(n.red?'r':'y')+'">'+esc(n.text)+' <a href="'+esc(n.src)+'" target="_blank" rel="noopener">'+(/elwis\.de/.test(n.src)?'ELWIS':t('Quelle'))+'</a></div>';}
+function noticeHTML(n){var s=safeHttp(n.src);return '<div class="banner b-'+(n.red?'r':'y')+'">'+esc(n.text)+(s?' <a href="'+esc(s)+'" target="_blank" rel="noopener">'+(/elwis\.de/.test(s)?'ELWIS':t('Quelle'))+'</a>':'')+'</div>';}
+function dedupeBridges(list){
+  var out=[],byKey={};
+  list.forEach(function(b){
+    var nm=fold(b.n||''),gen=!nm||/^(brucke|bruecke|freileitung|rohrleitung)$/.test(nm),k=nm+'|'+fold(b.ww||''),lim=gen?0.15:1.2,arr=byKey[k]||(byKey[k]=[]),hit=null;
+    for(var i=0;i<arr.length;i++){if(km(b,arr[i])<lim||km(b,arr[i].rep)<lim){hit=arr[i];break;}}
+    var c=brClr(b),ok=c!=null&&!brOdd(b);
+    if(!hit){var cl={rep:b,la:b.la,lo:b.lo,minC:ok?c:null,maxC:ok?c:null};arr.push(cl);out.push(cl);return;}
+    if(ok){hit.maxC=hit.maxC==null?c:Math.max(hit.maxC,c);if(hit.minC==null||c<hit.minC){hit.rep=b;hit.minC=c;}}
+    else if(hit.minC==null&&brClr(hit.rep)==null&&c!=null){hit.rep=b;}
+  });
+  return out.map(function(cl){
+    if(cl.minC!=null&&cl.maxC!=null&&cl.maxC>cl.minC){var o=Object.assign({},cl.rep);o.inf=(o.inf?o.inf+' · ':'')+t('Öffnungen {0}–{1} m',dc(cl.minC),dc(cl.maxC));return o;}
+    return cl.rep;
+  });
+}
+function dedupeRules(list){
+  var seen={};
+  return list.filter(function(q){var id=[q.k||'',q.inf?ruleInf(q.inf):'',q.n||'',q.kmh==null?'':q.kmh].join('|');if(seen[id])return false;seen[id]=1;return true;});
+}
 function renderLocks(){
   renderNotices();
   var arr=LOCKS.slice();
@@ -624,6 +678,7 @@ function renderLocks(){
   if(S.pos)B.sort(function(a,b){return km(S.pos,a)-km(S.pos,b);});
   B=B.filter(function(b){return b.verclr!=null||b.verccl!=null||(b.n&&b.n!=='Brücke');});
   var bq=fold(($('lq')||{}).value||'');if(bq)B=B.filter(function(b){return fold(b.n+' '+b.ww).indexOf(bq)>=0;});
+  B=dedupeBridges(B);
   $('bridges').innerHTML=B.length?B.slice(0,80).map(bridgeHTML).join('')+'<div class="note">'+t('Durchfahrtshöhen aus der amtlichen Binnenkarte (Inland ENC der WSV), bezogen auf den dort festgelegten Bezugswasserstand. Bei höherem Wasser weniger. Grün = mindestens 0,5 m Reserve über deiner Bootshöhe, gelb = 0,3 bis 0,5 m, rot = weniger als 0,3 m oder passt nicht. An manchen Brücken sind 30 cm Sicherheitsabstand vorgeschrieben.')+(B.some(function(b){return b.src==='WSA';})?' '+t('Brücken aus den Listen des WSA Spree-Havel gelten bei Mittelwasser und stehen deshalb höchstens auf Gelb.'):'')+'</div>':'<div class="note">'+t('Keine Brücke in den Daten. Das heißt nicht, dass es keine gibt.')+'</div>';
 }
 function resv(c,h){return Math.round((c-h)*100)/100;} // centimetres: 6.5 - 6.2 is 0.2999... in floating point
@@ -657,7 +712,7 @@ function saveBoot(){
 function setPos(p){p.lat=p.la;p.lon=p.lo;var moved=!S.pos||km(S.pos,p)>2;S.pos=p;if(moved)setTimeout(liveRefresh,0);M.cx=p.lo;M.cy=p.la;M.z=Math.max(M.z,12);store('skipperBinnen.pos',JSON.stringify(p));posLine();renderList();renderLocks();mapRender();}
 function posLine(){$('posline').textContent=S.pos?(kmText(S.pos)||(t('Position:')+' '+dc(S.pos.la.toFixed(4))+' N, '+dc(S.pos.lo.toFixed(4))+' E')):'';}
 function gps(cb,fail){
-  if(!navigator.geolocation){alertNote(t('Kein GPS verfügbar.'));return;}
+  if(!navigator.geolocation){alertNote(t('Kein GPS verfügbar.'));if(fail)fail();return;}
   navigator.geolocation.getCurrentPosition(function(r){setPos({la:r.coords.latitude,lo:r.coords.longitude,t:Date.now()});if(cb)cb();},function(){alertNote(t('GPS nicht verfügbar – Ort suchen und „Als meine Position“ tippen, oder auf der Karte 📍 für die Kartenmitte.'));if(fail)fail();},{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
 }
 function alertNote(m){var c=$('cnt');if(c)c.textContent=m;var el=$('toast');if(!el){el=document.createElement('div');el.id='toast';el.setAttribute('role','status');el.setAttribute('aria-live','polite');document.body.appendChild(el);}
@@ -689,16 +744,17 @@ function ruleInf(x){return String(x).split(';').map(function(c){c=c.trim();retur
 function ruleHTML(r){if(!r)return '';var soft=r.k==='sperrgebiet'&&r.inf&&!RHARD.test(r.inf);
   return '<div class="banner '+(soft?'b-y':'b-r')+'">⚠ '+esc(soft?t('Einschränkung'):t(RULEKIND[r.k]||'Hinweis'))+(r.kmh?' '+dc(r.kmh)+' km/h':'')+': '+esc(r.n||t('Gewässer'))+'<div style="font-weight:400;font-size:.85rem">'+(r.inf?esc(ruleInf(r.inf))+' · ':'')+(S.pos?fmtKm(km(S.pos,r))+' · ':'')+t('Quelle: {0}',esc(r.src==='OSM'?'OpenStreetMap (ODbL)':(r.src||'')))+'</div></div>';}
 function items(k){var v=INFO[k];return Array.isArray(v)?v:[];}
-function srcLinks(src){var a=Array.isArray(src)?src:(src?[src]:[]);return a.map(function(u,i){return /^https?:/.test(u)?'<a href="'+esc(u)+'" target="_blank" rel="noopener">['+(i+1)+']</a>':esc(u);}).join(' ');}
+function srcLinks(src){var a=Array.isArray(src)?src:(src?[src]:[]);return a.map(function(u,i){var s=safeHttp(u);if(s)return '<a href="'+esc(s)+'" target="_blank" rel="noopener">['+(i+1)+']</a>';return typeof u==='string'&&/^[a-z][a-z0-9+.-]*:/i.test(u.trim())?'':esc(u);}).filter(Boolean).join(' ');}
 function renderRules(){
   var h='',cz=items('charterzones'),sl=items('speedlimits'),de=items('depths'),no=items('notes');
-  if(no.length)h+='<details class="card" open><summary><b>'+t('Hinweise zum Revier')+'</b> · '+no.length+'</summary>'+no.map(function(z){return '<div style="margin:6px 0"><b>'+esc(z.title)+'</b><div class="note">'+esc(z.text)+'</div>'+(z.stand||(z.src&&z.src.length)?'<div class="note" style="font-size:.72rem">'+(z.stand?t('Stand {0}',esc(z.stand))+' ':'')+[].concat(z.src||[]).map(function(u,i){return '<a href="'+esc(u)+'" target="_blank" rel="noopener">['+(i+1)+']</a>';}).join(' ')+'</div>':'')+'</div>';}).join('')+'</details>';
+  if(no.length)h+='<details class="card" open><summary><b>'+t('Hinweise zum Revier')+'</b> · '+no.length+'</summary>'+no.map(function(z){var zs=srcLinks(z.src);return '<div style="margin:6px 0"><b>'+esc(z.title)+'</b><div class="note">'+esc(z.text)+'</div>'+(z.stand||zs?'<div class="note" style="font-size:.72rem">'+(z.stand?t('Stand {0}',esc(z.stand))+' ':'')+zs+'</div>':'')+'</div>';}).join('')+'</details>';
   h+='<details class="card"><summary><b>'+t('Charterschein (führerscheinfrei)')+'</b> · '+cz.length+' '+t('Abschnitte')+'</summary><div class="note">'+t('Mit Charterbescheinigung: Boot unter 15 m, höchstens 12 km/h, höchstens 12 Personen. Auf manchen Seen Fahrverbot ab Windstärke 4. Die Berliner Innenstadt-Gewässer gehören nicht dazu.')+'</div>'+
     cz.map(function(z){return '<div style="margin:6px 0"><b>'+esc(z.waterway)+'</b><br><span class="meta">'+esc(z.from_desc||'')+(z.to_desc?' – '+esc(z.to_desc):'')+'</span>'+(z.note?'<div class="note">'+esc(z.note)+'</div>':'')+'<div class="note" style="font-size:.72rem">'+esc(z.regime||'')+' '+srcLinks(z.src)+'</div></div>';}).join('')+'</details>';
   h+='<details class="card"><summary><b>'+t('Höchstgeschwindigkeiten')+'</b> · '+sl.length+'</summary>'+
     sl.map(function(z){return '<div style="margin:6px 0"><b>'+(z.kmh!=null?dc(z.kmh)+' km/h':'–')+'</b> · '+esc(z.waterway||'')+'<br><span class="meta">'+esc(z.section_desc||'')+(z.applies_to?' · '+esc(z.applies_to):'')+'</span>'+(z.note?'<div class="note">'+esc(z.note)+'</div>':'')+'<div class="note" style="font-size:.72rem">'+srcLinks(z.src)+'</div></div>';}).join('')+'</details>';
   if(de.length)h+='<details class="card"><summary><b>'+t('Zulässige Tiefgänge')+'</b> · '+de.length+'</summary><div class="note">'+t('Zulässige Tiefgänge der Schifffahrt nach Verordnung, keine gemessenen Wassertiefen.')+'</div>'+de.map(function(z){return '<div style="margin:6px 0"><b>'+(z.depth_m!=null?dc(z.depth_m)+' m':'–')+'</b> · '+esc(z.waterway||'')+' <span class="meta">'+esc(z.section_desc||'')+'</span><div class="note" style="font-size:.72rem">'+esc(z.basis||'')+' '+srcLinks(z.src)+'</div></div>';}).join('')+'</details>';
   var R2=RULES.slice();if(S.pos)R2.sort(function(a,b){return km(S.pos,a)-km(S.pos,b);});
+  R2=dedupeRules(R2);
   h+='<details class="card"><summary><b>'+t('Verbote und Sperrgebiete')+'</b> · '+R2.length+'</summary>'+(R2.length?R2.slice(0,30).map(ruleHTML).join(''):'<div class="note">'+t('Keine Einträge.')+'</div>')+'<div class="note">'+t('Auch in Naturschutzgebieten und an Badestellen gelten Einschränkungen, die nicht vollständig erfasst sind. Beschilderung vor Ort beachten.')+'</div></details>';
   $('rules').innerHTML=h;
   var ra=items('radio');
@@ -789,8 +845,10 @@ function licenceInfo(segs,boat,charterSome){
   if(ps*0.7355<=lim)return{lv:'g',txt:t('Motor bis 11,03 kW (Verbrennung) bzw. 7,5 kW (Elektro): nach SpFV keine Fahrerlaubnis nötig.')};
   return{lv:'y',txt:t('Motor über 11,03 kW (Verbrennung) bzw. 7,5 kW (Elektro) – Sportbootführerschein nötig (SpFV § 5).')};
 }
+var MY_POS='__MY_POS__';
+function isMyPosVal(v){if(v===MY_POS||v===t('Meine Position')||v==='Meine Position')return true;var tr=I18N&&I18N.ui&&I18N.ui['Meine Position'];if(tr){for(var k in tr)if(tr[k]===v)return true;}return false;}
 function planRoute(){
-  var out=$('t-out'),fromV=$('t-from').value.trim(),toV=$('t-to').value.trim(),mine=fromV===t('Meine Position')&&S.pos,A=mine?{n:t('Meine Position'),la:S.pos.la,lo:S.pos.lo}:findPlace(fromV),B=findPlace(toV,A);if(B&&!mine)A=findPlace(fromV,B);
+  var out=$('t-out'),fromEl=$('t-from'),fromV=fromEl.value.trim(),toV=$('t-to').value.trim(),mine=(fromEl.dataset.mypos==='1'||isMyPosVal(fromV))&&!!S.pos,A=mine?{n:t('Meine Position'),la:S.pos.la,lo:S.pos.lo}:findPlace(fromV),B=findPlace(toV,A);if(B&&!mine)A=findPlace(fromV,B);
   if(!A||!B){out.innerHTML='<div class="banner b-y">'+t('Start oder Ziel nicht gefunden. Bitte aus der Vorschlagsliste wählen.')+'</div>';return;}
   if(!NET.nodes.length){out.innerHTML='<div class="banner b-y">'+t('Wasserstraßennetz nicht geladen.')+'</div>';return;}
   buildAdj();var a=nearestNode(A),b=nearestNode(B);
@@ -831,7 +889,7 @@ function planRoute(){
   function lockDate(x){var hh=lockH(x);if(!days)return new Date(dep.getTime()+hh*3600000);for(var i=0;i<days.length;i++)if(hh<=days[i].h1||i===days.length-1)return new Date(dep.getTime()+i*864e5+(hh-days[i].h0)*3600000);}
   if(days){var ld=days[days.length-1];arr=new Date(dep.getTime()+(days.length-1)*864e5+(ld.h1-ld.h0)*3600000);}
   var tf=function(d){return d.toLocaleString(LANG==='en'?'en-GB':LANG,{weekday:'short',hour:'2-digit',minute:'2-digit'});};
-  S.track=null;S.route={path:r.path,from:A,to:B,bridges:bridges.length,locks:locks.length,low:low.length,days:days?days.length:1,segs:segs.map(function(sg){return [sg.ww,sg.k0,sg.k1];})};store('skipperBinnen.route',JSON.stringify({f:fromV,t:toV,s:spd,d:$('t-dayh')?$('t-dayh').value:''}));
+  S.track=null;S.route={path:r.path,from:A,to:B,bridges:bridges.length,locks:locks.length,low:low.length,days:days?days.length:1,segs:segs.map(function(sg){return [sg.ww,sg.k0,sg.k1];})};store('skipperBinnen.route',JSON.stringify({f:mine?MY_POS:fromV,t:toV,s:spd,d:$('t-dayh')?$('t-dayh').value:''}));
   var h='<div class="card"><div class="t">'+esc(A.n)+' → '+esc(B.n)+'</div><div style="font-size:1.1rem;margin:6px 0"><b>'+dc((m/1000).toFixed(1))+' km</b> · <b>'+Math.floor(hrs)+' h '+Math.round((hrs%1)*60)+' min</b> · '+locks.length+' '+t('Schleusen')+'</div><div class="meta">'+t('Abfahrt')+' '+tf(dep)+' → '+t('Ankunft')+' '+tf(arr)+' · '+t('{0} km/h, 20 min je Schleuse',dc(spd))+(slowH>=1/60?' · '+t('davon +{0} min durch Tempolimits',Math.round(slowH*60)):'')+(S.boat.lph?' · '+t('Diesel ≈ {0} l',dc(Math.round(runH*S.boat.lph*10)/10)):'')+'</div>'+
     (gap>500?'<div class="note">'+t('{0} km davon über Seen geschätzt (keine Fahrrinnen-Linie).',dc((gap/1000).toFixed(1)))+'</div>':'')+'<div class="acts"><button id="t-map">'+t('Auf Karte zeigen')+'</button></div></div>';
   if(land)h+='<div class="banner b-r">'+t('Achtung: {0} km der Route ohne belegte Wasserverbindung, in den Daten nur eine gerade Linie. Dort können Land, ein Wehr oder eine Sperrung liegen. Nicht ohne Karte fahren.',dc((land/1000).toFixed(1)))+'</div>';
@@ -909,15 +967,20 @@ function acInit(id){var inp=$(id),box=$(id+'-ac');if(!inp||!box||inp.dataset.ac)
     var a=[],b=[];for(var i=0;i<PLACES.length&&a.length<12;i++){var f=fold(PLACES[i].n),k=f.indexOf(v);if(k===0)a.push(PLACES[i]);else if(k>0&&b.length<12)b.push(PLACES[i]);}
     var L=a.concat(b).slice(0,12);if(!L.length||(L.length===1&&fold(L[0].n)===v)){close();return;}
     box.innerHTML=L.map(function(p,i){return '<button type="button" data-i="'+i+'">'+esc(p.n)+'</button>';}).join('');box.classList.add('on');if(window.innerWidth<900&&inp.scrollIntoView)inp.scrollIntoView({block:'start'});
-    Array.prototype.forEach.call(box.querySelectorAll('button'),function(btn){btn.addEventListener('pointerdown',function(e){e.preventDefault();inp.value=L[+btn.dataset.i].n;close();inp.blur();});
-      btn.addEventListener('click',function(){inp.value=L[+btn.dataset.i].n;close();});});}
-  inp.addEventListener('input',show);inp.addEventListener('focus',show);inp.addEventListener('blur',function(){setTimeout(close,200);});
-  inp.addEventListener('keydown',function(e){if(e.key==='Escape')close();if(e.key==='Enter'){var f=box.querySelector('button');if(f){inp.value=f.textContent;close();e.preventDefault();}}});}
+    Array.prototype.forEach.call(box.querySelectorAll('button'),function(btn){btn.addEventListener('pointerdown',function(e){e.preventDefault();inp.value=L[+btn.dataset.i].n;inp.dataset.mypos='';close();inp.blur();});
+      btn.addEventListener('click',function(){inp.value=L[+btn.dataset.i].n;inp.dataset.mypos='';close();});});}
+  inp.addEventListener('input',function(){inp.dataset.mypos='';show();});inp.addEventListener('focus',show);inp.addEventListener('blur',function(){setTimeout(close,200);});
+  inp.addEventListener('keydown',function(e){if(e.key==='Escape')close();if(e.key==='Enter'){var f=box.querySelector('button');if(f){inp.value=f.textContent;inp.dataset.mypos='';close();e.preventDefault();}}});}
 function initToern(){
   if(!PLACES)PLACES=placeIndex();acInit('t-from');acInit('t-to');
-  try{var r=JSON.parse(load('skipperBinnen.route')||'null');if(r){$('t-from').value=r.f||'';$('t-to').value=r.t||'';$('t-speed').value=r.s||S.boat.speed||8;}else if(S.boat.speed)$('t-speed').value=String(S.boat.speed).replace('.',',');}catch(e){}
+  var fromEl=$('t-from'),keepMy=fromEl.dataset.mypos==='1';
+  try{var r=JSON.parse(load('skipperBinnen.route')||'null');if(r){if(!keepMy){if(isMyPosVal(r.f)){fromEl.value=t('Meine Position');fromEl.dataset.mypos='1';}else{fromEl.value=r.f||'';fromEl.dataset.mypos='';}}$('t-to').value=r.t||'';$('t-speed').value=r.s||S.boat.speed||8;}else if(S.boat.speed)$('t-speed').value=String(S.boat.speed).replace('.',',');}catch(e){}
+  if(keepMy){fromEl.value=t('Meine Position');fromEl.dataset.mypos='1';}
   try{var rd=JSON.parse(load('skipperBinnen.route')||'null');if(rd&&rd.d!=null&&$('t-dayh'))$('t-dayh').value=rd.d;}catch(e){}
-  $('t-here').onclick=function(){gps(function(){$('t-from').value=t('Meine Position');},function(){if(S.pos){$('t-from').value=t('Meine Position');alertNote(t('GPS nicht verfügbar – letzte gesetzte Position wird verwendet.'));}else{$('t-from').value='';$('t-from').focus();alertNote(t('GPS nicht verfügbar – Startort eintippen.'));}});};
+  $('t-here').onclick=function(){
+    if(S.pos){fromEl.value=t('Meine Position');fromEl.dataset.mypos='1';return;}
+    gps(function(){fromEl.value=t('Meine Position');fromEl.dataset.mypos='1';},function(){fromEl.value='';fromEl.dataset.mypos='';fromEl.focus();alertNote(t('GPS nicht verfügbar – Startort eintippen.'));});
+  };
   $('t-go').onclick=planRoute;
 }
 
@@ -945,11 +1008,12 @@ function loadWx(){var p=wxPos(),key='skipperBinnen.wx';
 function renderPegel(){
   var el=$('pegel');if(!PEGEL.length){el.innerHTML='<div class="note">'+t('Keine Pegeldaten enthalten.')+'</div>';return;}
   var r=S.pos||home(),L=PEGEL.slice().sort(function(a,b){return km(r,a)-km(r,b);}).slice(0,6),cache={};try{cache=JSON.parse(load('skipperBinnen.pegel')||'{}');}catch(e){}
-  el.innerHTML=L.map(function(s){return '<div class="card" id="pg-'+s.id+'"><b>'+esc(s.n)+'</b> · '+esc(s.ww||'')+(s.km!=null?' km '+dc(s.km):'')+' · '+fmtKm(km(r,s))+'<div class="pv meta">…</div></div>';}).join('')+'<div class="note">'+t('Quelle: {0}','PEGELONLINE (WSV), DL-DE Zero 2.0')+'</div>';
-  L.forEach(function(s){var box=document.querySelector('#pg-'+s.id+' .pv');
-    function show2(v,old){if(!box)return;if(!v){box.textContent=t('Kein Empfang.');return;}var st=v.stateNswHsw==='high'?' · <b style="color:var(--bad)">'+t('über HSW (Hochwassermarke II) – Schifffahrt verboten')+'</b>':(v.stateMnwMhw==='high'?' · '+t('hoch'):(v.stateMnwMhw==='low'?' · '+t('niedrig'):''));
-      box.innerHTML='<b style="font-size:1.1rem">'+dc(v.value)+' cm</b> '+t('am Pegel')+st+' · '+new Date(v.timestamp).toLocaleString(LANG==='en'?'en-GB':LANG,{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+(old?' ('+t('gespeichert')+')':'');}
-    getJSON('https://www.pegelonline.wsv.de/webservices/rest-api/v2/stations/'+s.id+'/W/currentmeasurement.json',8000).then(function(v){cache[s.id]=v;store('skipperBinnen.pegel',JSON.stringify(cache));show2(v,false);}).catch(function(){show2(cache[s.id],true);});});
+  el.innerHTML=L.map(function(s){return '<div class="card" id="pg-'+esc(s.id)+'"><b>'+esc(s.n)+'</b> · '+esc(s.ww||'')+(s.km!=null?' km '+dc(s.km):'')+' · '+fmtKm(km(r,s))+'<div class="pv meta">…</div></div>';}).join('')+'<div class="note">'+t('Quelle: {0}','PEGELONLINE (WSV), DL-DE Zero 2.0')+'</div>';
+  L.forEach(function(s){var card=document.getElementById('pg-'+s.id),box=card&&card.querySelector('.pv');
+    function show2(v,old){if(!box)return;if(!v){box.textContent=t('Kein Empfang.');return;}var val=typeof v.value==='number'?v.value:(typeof v.value==='string'&&v.value.trim()!==''?Number(v.value):NaN);if(!isFinite(val)){box.textContent=t('Kein Empfang.');return;}var st=v.stateNswHsw==='high'?' · <b style="color:var(--bad)">'+t('über HSW (Hochwassermarke II) – Schifffahrt verboten')+'</b>':(v.stateMnwMhw==='high'?' · '+t('hoch'):(v.stateMnwMhw==='low'?' · '+t('niedrig'):''));
+      var ts=v.timestamp?new Date(v.timestamp).toLocaleString(LANG==='en'?'en-GB':LANG,{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+      box.innerHTML='<b style="font-size:1.1rem">'+esc(dc(val))+' cm</b> '+t('am Pegel')+st+(ts?' · '+esc(ts):'')+(old?' ('+t('gespeichert')+')':'');}
+    getJSON('https://www.pegelonline.wsv.de/webservices/rest-api/v2/stations/'+encodeURIComponent(s.id)+'/W/currentmeasurement.json',8000).then(function(v){cache[s.id]=v;store('skipperBinnen.pegel',JSON.stringify(cache));show2(v,false);}).catch(function(){show2(cache[s.id],true);});});
 }
 function liveRefresh(){try{loadWx();renderPegel();}catch(e){}}
 
@@ -4131,7 +4195,19 @@ var SkLang=(function(){
   }
 
   /* ---------- 3. packs ---------- */
-  function base(){return String(get('packUrl')||o.packBase||'').trim().replace(/\/+$/,'');}
+  var SHA_RE=/^[0-9a-f]{64}$/i;
+  function validPackUrl(u){
+    var s=String(u||'').trim().replace(/\/+$/,'');
+    if(!s)return '';
+    try{
+      var p=new URL(s);
+      if(p.username||p.password)return '';
+      if(p.protocol==='https:')return s;
+      if(p.protocol==='http:'&&(p.hostname==='localhost'||p.hostname==='127.0.0.1'||p.hostname==='[::1]'))return s;
+    }catch(e){}
+    return '';
+  }
+  function base(){return validPackUrl(get('packUrl')||o.packBase||'');}
   /* main list: my language, the current partner, the area's languages and whatever is installed; the rest folded away */
   function packLangs(){
     var s=[];function add(c){if(c&&D.langs.indexOf(c)>=0&&s.indexOf(c)<0)s.push(c);}
@@ -4223,7 +4299,7 @@ var SkLang=(function(){
     });
   }
   function sha256(buf){
-    if(!(window.crypto&&crypto.subtle))return Promise.resolve(null);
+    if(!(window.crypto&&crypto.subtle))return Promise.reject(new Error('NO_CRYPTO'));
     return crypto.subtle.digest('SHA-256',buf).then(function(h){return Array.prototype.map.call(new Uint8Array(h),function(x){return ('0'+x.toString(16)).slice(-2);}).join('');});
   }
   function install(lang){
@@ -4241,9 +4317,11 @@ var SkLang=(function(){
       var t0=0;
       return todo.reduce(function(p,x){return p.then(function(){
         if(my.aborted)throw new Error('ABORT');
+        if(!x.sha256||!SHA_RE.test(String(x.sha256)))throw new Error('SHA');
+        if(!(window.crypto&&crypto.subtle))throw new Error('NO_CRYPTO');
         return download(b+'/'+encodeURIComponent(x.name),function(n){prog.done+=n;var now=Date.now();if(now-t0>250){t0=now;var pr=root&&root.querySelector('.skl-packs progress');if(pr)pr.value=prog.done;}},my.signal).then(function(buf){
           if(x.bytes&&buf.byteLength!==x.bytes)throw new Error('SHA');
-          return sha256(buf).then(function(h){if(h&&x.sha256&&h!==x.sha256)throw new Error('SHA');return filePut(x.name,buf);});
+          return sha256(buf).then(function(h){if(!h||h.toLowerCase()!==String(x.sha256).toLowerCase())throw new Error('SHA');return filePut(x.name,buf);});
         });
       });},Promise.resolve());
     }).then(function(){
@@ -4252,7 +4330,7 @@ var SkLang=(function(){
       if(navigator.storage&&navigator.storage.persist)return navigator.storage.persist().then(function(p){persisted=p;}).catch(function(){});
     }).then(function(){busy=null;ctl=null;prog=null;msg=tr('Paket geladen.');return true;}).catch(function(e){
       var m=String(e&&e.message||e);busy=null;ctl=null;prog=null;
-      msg=(e&&e.name==='AbortError')||m==='ABORT'?tr('Download abgebrochen.'):m==='SHA'?tr('Prüfsumme falsch, Datei verworfen.'):m==='QUOTA'||(e&&e.name==='QuotaExceededError')?tr('Nicht genug Speicher frei.'):tr('Fehler')+': '+m;
+      msg=(e&&e.name==='AbortError')||m==='ABORT'?tr('Download abgebrochen.'):m==='SHA'?tr('Prüfsumme falsch, Datei verworfen.'):m==='NO_CRYPTO'?tr('Prüfsumme nicht prüfbar (HTTPS erforderlich), Datei verworfen.'):m==='QUOTA'||(e&&e.name==='QuotaExceededError')?tr('Nicht genug Speicher frei.'):tr('Fehler')+': '+m;
       return false;
     }).then(function(ok){return checkInstalled().then(function(){if(st.tab==='packs')packsRefresh();return ok;});});
   }
@@ -4657,7 +4735,7 @@ var SkLang=(function(){
   function onCancel(ev){var b=ev.target;if(b&&b.getAttribute&&b.getAttribute('data-act')==='photo')noPhoto();}
   function onSubmit(ev){
     var f=ev.target,a=f.getAttribute('data-act');if(!a)return;ev.preventDefault();
-    if(a==='srcform'){var u=f.querySelector('[data-act="src"]').value.trim();put('packUrl',u);manifest=null;msg='';packsRefresh();}
+    if(a==='srcform'){var raw=f.querySelector('[data-act="src"]').value.trim();if(raw&&!validPackUrl(raw)){msg=tr('Nur HTTPS-Adressen sind als Paketquelle erlaubt.');drawPacks();return;}put('packUrl',validPackUrl(raw));manifest=null;msg='';packsRefresh();}
     else if(a==='numform'){var n=f.querySelector('input').value.trim();if(!n)return;SH.reply={me:n,them:n};SH.view='reply';SH.rot=false;drawShow();}
   }
   function save(){put('me',st.me);if(st.them)put('them',st.them);if(o.onChange)o.onChange({me:st.me,them:st.them});}
@@ -4684,7 +4762,7 @@ var SkLang=(function(){
     tab:function(t){st.tab=t;render();},state:function(){return {me:st.me,them:st.them,tab:st.tab,installed:Object.assign({},installed)};},
     show:showPhrase,close:close,
     packs:{status:checkInstalled,install:install,remove:remove,refresh:packsRefresh},
-    _test:{numbersDiffer:numbersDiffer,prepImage:prepImage,findPage:findPage,loadCanvas:loadCanvas,segments:segments,chain:chain,needFiles:needFiles,fill:fill,translate:translate,ocr:ocr,missing:missing,mtEngine:mtEngine,ocrWorker:ocrWorker}};
+    _test:{numbersDiffer:numbersDiffer,prepImage:prepImage,findPage:findPage,loadCanvas:loadCanvas,segments:segments,chain:chain,needFiles:needFiles,fill:fill,translate:translate,ocr:ocr,missing:missing,mtEngine:mtEngine,ocrWorker:ocrWorker,validPackUrl:validPackUrl}};
   return api;
 })();
 
