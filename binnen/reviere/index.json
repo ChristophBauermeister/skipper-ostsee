@@ -8,11 +8,11 @@
    53.8,
    14.8
   ],
-  "bytes": 3112229,
-  "pois": 6051,
+  "bytes": 3141900,
+  "pois": 6140,
   "locks": 182,
   "bridges": 2864,
-  "nodes": 16340,
+  "nodes": 16263,
   "pegel": 221
  },
  {
@@ -24,11 +24,11 @@
    54.6,
    14.5
   ],
-  "bytes": 1346289,
-  "pois": 4097,
+  "bytes": 1358764,
+  "pois": 4130,
   "locks": 54,
-  "bridges": 995,
-  "nodes": 6767,
+  "bridges": 993,
+  "nodes": 6740,
   "pegel": 106
  },
  {
@@ -40,11 +40,11 @@
    53.7,
    14.5
   ],
-  "bytes": 4256163,
-  "pois": 9178,
+  "bytes": 4287661,
+  "pois": 9261,
   "locks": 240,
-  "bridges": 5544,
-  "nodes": 23997,
+  "bridges": 5545,
+  "nodes": 23912,
   "pegel": 282
  },
  {
@@ -56,11 +56,11 @@
    53.9,
    10.6
   ],
-  "bytes": 1987675,
-  "pois": 4877,
-  "locks": 167,
-  "bridges": 3919,
-  "nodes": 13235,
+  "bytes": 1983788,
+  "pois": 4885,
+  "locks": 166,
+  "bridges": 3927,
+  "nodes": 13142,
   "pegel": 165
  },
  {
@@ -72,11 +72,11 @@
    52.4,
    8.8
   ],
-  "bytes": 1045935,
-  "pois": 2365,
+  "bytes": 1030248,
+  "pois": 2364,
   "locks": 58,
-  "bridges": 1675,
-  "nodes": 6346,
+  "bridges": 1672,
+  "nodes": 6187,
   "pegel": 60
  },
  {
@@ -88,12 +88,12 @@
    50.9,
    8.4
   ],
-  "bytes": 816194,
-  "pois": 2018,
+  "bytes": 925638,
+  "pois": 2014,
   "locks": 61,
-  "bridges": 760,
-  "nodes": 4307,
-  "pegel": 72
+  "bridges": 775,
+  "nodes": 5426,
+  "pegel": 73
  },
  {
   "id": "oberrhein-neckar",
@@ -104,11 +104,11 @@
    49.9,
    10.0
   ],
-  "bytes": 1168661,
-  "pois": 3718,
+  "bytes": 1307361,
+  "pois": 3810,
   "locks": 71,
-  "bridges": 1595,
-  "nodes": 6195,
+  "bridges": 1686,
+  "nodes": 7492,
   "pegel": 50
  },
  {
@@ -120,11 +120,11 @@
    50.6,
    13.9
   ],
-  "bytes": 1954567,
-  "pois": 4590,
+  "bytes": 2099881,
+  "pois": 4671,
   "locks": 168,
-  "bridges": 3391,
-  "nodes": 13447,
+  "bridges": 3472,
+  "nodes": 14841,
   "pegel": 74
  },
  {
@@ -136,11 +136,11 @@
    48.4,
    13.1
   ],
-  "bytes": 656936,
-  "pois": 2520,
+  "bytes": 662098,
+  "pois": 2521,
   "locks": 1,
-  "bridges": 735,
-  "nodes": 3275,
+  "bridges": 737,
+  "nodes": 3274,
   "pegel": 2
  },
  {
@@ -152,11 +152,11 @@
    55.1,
    11.4
   ],
-  "bytes": 1204010,
-  "pois": 4259,
+  "bytes": 1206488,
+  "pois": 4271,
   "locks": 51,
   "bridges": 1490,
-  "nodes": 6220,
+  "nodes": 6217,
   "pegel": 114
  },
  {
@@ -168,11 +168,11 @@
    52.1,
    10.4
   ],
-  "bytes": 377619,
+  "bytes": 378013,
   "pois": 827,
   "locks": 14,
-  "bridges": 666,
-  "nodes": 2964,
+  "bridges": 672,
+  "nodes": 2962,
   "pegel": 22
  },
  {
@@ -184,11 +184,11 @@
    51.6,
    15.1
   ],
-  "bytes": 899881,
-  "pois": 1895,
+  "bytes": 899547,
+  "pois": 1893,
   "locks": 32,
-  "bridges": 1441,
-  "nodes": 6234,
+  "bridges": 1442,
+  "nodes": 6235,
   "pegel": 15
  }
 ]
