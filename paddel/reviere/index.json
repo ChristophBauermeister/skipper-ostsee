@@ -10,9 +10,9 @@
     53.8,
     14.8
    ],
-   "file": "berlin-brandenburg.dddeb674122b.json",
-   "hash": "dddeb674122b",
-   "size": 3261036
+   "file": "berlin-brandenburg.e06866560751.json",
+   "hash": "e06866560751",
+   "size": 3255811
   },
   {
    "id": "mecklenburg-vorpommern",
@@ -23,9 +23,9 @@
     54.6,
     14.5
    ],
-   "file": "mecklenburg-vorpommern.2a1ac12f1fe0.json",
-   "hash": "2a1ac12f1fe0",
-   "size": 1714256
+   "file": "mecklenburg-vorpommern.5e63b2805ac4.json",
+   "hash": "5e63b2805ac4",
+   "size": 1714087
   },
   {
    "id": "elbe-saale",
@@ -36,9 +36,9 @@
     53.7,
     14.5
    ],
-   "file": "elbe-saale.4aa115231391.json",
-   "hash": "4aa115231391",
-   "size": 5278048
+   "file": "elbe-saale.12a47d177062.json",
+   "hash": "12a47d177062",
+   "size": 5273695
   },
   {
    "id": "nordwest",
@@ -49,9 +49,9 @@
     53.9,
     10.6
    ],
-   "file": "nordwest.596557070f87.json",
-   "hash": "596557070f87",
-   "size": 2870897
+   "file": "nordwest.2612764ede8b.json",
+   "hash": "2612764ede8b",
+   "size": 2870371
   },
   {
    "id": "rhein-ruhr",
@@ -62,9 +62,9 @@
     52.4,
     8.8
    ],
-   "file": "rhein-ruhr.98a3586a5d37.json",
-   "hash": "98a3586a5d37",
-   "size": 1666404
+   "file": "rhein-ruhr.f1173c5b9418.json",
+   "hash": "f1173c5b9418",
+   "size": 1663223
   },
   {
    "id": "mittelrhein-mosel",
@@ -75,9 +75,9 @@
     50.9,
     8.4
    ],
-   "file": "mittelrhein-mosel.9c939532d789.json",
-   "hash": "9c939532d789",
-   "size": 1441789
+   "file": "mittelrhein-mosel.d79f99e22e56.json",
+   "hash": "d79f99e22e56",
+   "size": 1493583
   },
   {
    "id": "oberrhein-neckar",
@@ -88,9 +88,9 @@
     49.9,
     10
    ],
-   "file": "oberrhein-neckar.1740189d555d.json",
-   "hash": "1740189d555d",
-   "size": 2324625
+   "file": "oberrhein-neckar.3c3a1cd07712.json",
+   "hash": "3c3a1cd07712",
+   "size": 2393761
   },
   {
    "id": "main-donau",
@@ -101,9 +101,9 @@
     50.6,
     13.9
    ],
-   "file": "main-donau.6565a8d59583.json",
-   "hash": "6565a8d59583",
-   "size": 3752186
+   "file": "main-donau.2b52946049bf.json",
+   "hash": "2b52946049bf",
+   "size": 3821206
   },
   {
    "id": "bayern-seen",
@@ -114,9 +114,9 @@
     48.4,
     13.1
    ],
-   "file": "bayern-seen.23ef0c8b366b.json",
-   "hash": "23ef0c8b366b",
-   "size": 1495446
+   "file": "bayern-seen.7d566384f015.json",
+   "hash": "7d566384f015",
+   "size": 1499695
   },
   {
    "id": "schleswig-holstein",
@@ -127,9 +127,9 @@
     55.1,
     11.4
    ],
-   "file": "schleswig-holstein.af83dba09793.json",
-   "hash": "af83dba09793",
-   "size": 1568729
+   "file": "schleswig-holstein.a6d2a4074f1e.json",
+   "hash": "a6d2a4074f1e",
+   "size": 1571734
   },
   {
    "id": "weserbergland-hessen",
@@ -140,9 +140,9 @@
     52.1,
     10.4
    ],
-   "file": "weserbergland-hessen.5201e96eb783.json",
-   "hash": "5201e96eb783",
-   "size": 777964
+   "file": "weserbergland-hessen.26b354c139fc.json",
+   "hash": "26b354c139fc",
+   "size": 778732
   },
   {
    "id": "thueringen-sachsen",
@@ -153,9 +153,9 @@
     51.6,
     15.1
    ],
-   "file": "thueringen-sachsen.ba71300efce2.json",
-   "hash": "ba71300efce2",
-   "size": 1650546
+   "file": "thueringen-sachsen.ceac7b075fd8.json",
+   "hash": "ceac7b075fd8",
+   "size": 1650694
   }
  ]
 }
